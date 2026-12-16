@@ -41,7 +41,37 @@
       setTimeout(hideSplash, 15000);
     }
     // اپ داخلی (Apps Script) با پیام pz-version خبر می‌دهد؛ پاسخ می‌دهیم که در نسخه نصبی است
-    window.addEventListener('message', function (e) { if (e.data && e.data.type === 'pz-version' && e.source) { try { e.source.postMessage({ type: 'pz-shell' }, '*'); } catch (x) { } } });
+    var APP_WIN = null;
+    function nperm() { return ('Notification' in window) ? Notification.permission : 'unsupported'; }
+    function tellApp(m) { if (APP_WIN) try { APP_WIN.postMessage(m, '*'); } catch (x) { } }
+    window.addEventListener('message', function (e) {
+      var d = e.data || {};
+      if (d.type === 'pz-version' && e.source) { APP_WIN = e.source; tellApp({ type: 'pz-shell', nperm: nperm() }); if (nperm() === 'default' && !localStorage.getItem('pz_nb_x')) showNB(); }
+      if (d.type === 'pz-notify-ask') showNB(true);
+      if (d.type === 'pz-notify') notify(d);
+    });
+    // اعلان روی گوشی و رایانه: اپ خبر تازه را می‌فرستد و پوسته آن را با service worker نشان می‌دهد
+    function notify(d) {
+      if (nperm() !== 'granted' || !navigator.serviceWorker) return;
+      navigator.serviceWorker.ready.then(function (reg) {
+        reg.showNotification(String(d.title || 'پژوهش یار').slice(0, 120), { body: String(d.body || '').slice(0, 240), icon: './icon-192.png', badge: './favicon-48.png', tag: d.id || undefined, dir: 'rtl', lang: 'fa', data: { link: d.link || '' } });
+      }).catch(function () { });
+    }
+    // کلیک روی اعلان: صفحه مربوط در اپ باز شود
+    if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'pz-open' && e.data.link) tellApp({ type: 'pz-nav', hash: e.data.link }); });
+    var nb = null;
+    function showNB(force) {
+      if (!('Notification' in window) || nperm() !== 'default') return;
+      if (nb) { nb.style.display = 'block'; return; }
+      nb = document.createElement('button'); nb.type = 'button'; nb.id = 'nb';
+      nb.innerHTML = 'فعال کردن اعلان‌های پژوهش یار <i title="بستن">✕</i>';
+      nb.style.cssText = 'position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;background:#c9a227;color:#3e0a16;border:0;border-radius:14px;padding:10px 16px;font:bold 15px Tahoma,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer';
+      nb.onclick = function (e) {
+        if (e.target.tagName === 'I') { localStorage.setItem('pz_nb_x', '1'); nb.remove(); nb = null; return; }
+        Notification.requestPermission().then(function (p) { nb.remove(); nb = null; tellApp({ type: 'pz-nperm', nperm: p }); if (p === 'granted') notify({ title: 'اعلان‌ها فعال شد', body: 'از این پس اشتراک یادداشت‌ها و پیام‌های شخصی را اینجا می‌بینید.' }); });
+      };
+      document.body.appendChild(nb);
+    }
     // آدرس اپ از config.json خوانده می‌شود تا پس از انتقال حساب فقط همین فایل عوض شود
     fetch('./config.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
       .then(function (c) { start(c.appUrl || DEFAULT_APP); })
