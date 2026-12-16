@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>پژوهش یار</title>
+  <meta name="description" content="دستیار فرآیند پژوهش حوزه علمیه آیت الله مجتهدی ره">
+  <meta name="application-name" content="پژوهش یار">
+  <meta name="theme-color" content="#4a0c19">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="پژوهش یار">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <style>
+    html,body{margin:0;height:100%;background:#3e0a16;overflow:hidden}
+    iframe{border:0;position:fixed;inset:0;width:100%;height:100%;display:block;background:#fff}
+    #splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#f3d98b;font-family:Tahoma,sans-serif;text-align:center;padding:20px;z-index:2;background:radial-gradient(circle,#5a1222,#3e0a16 70%);transition:opacity .4s}
+    #splash img{width:132px;height:132px;border-radius:28px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+    #splash b{font-size:24px}#splash small{max-width:320px;line-height:1.9;opacity:.85}
+    #inst{display:none;position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:3;background:#c9a227;color:#3e0a16;border:0;border-radius:14px;padding:10px 16px;font:bold 15px Tahoma,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}
+    #inst i{font-style:normal;margin-right:10px;opacity:.7}
+  </style>
+</head>
+<body>
+  <div id="splash"><img src="./icon-512.png" alt=""><b>پژوهش یار</b><small>دستیار فرآیند پژوهش حوزه علمیه آیت الله مجتهدی ره</small></div>
+  <button id="inst" type="button">نصب برنامه پژوهش یار <i id="instx" title="بستن">✕</i></button>
+  <script>
+    var DEFAULT_APP = 'https://script.google.com/macros/s/AKfycbwk0ttkYVvrWws4ObYUOtI0XVUN7J8lSb5sIflrU_0hhzr3zr9lZ5D5mV7Xp_mmRHZwcw/exec';
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+    function hideSplash() { var s = document.getElementById('splash'); if (s) { s.style.opacity = 0; setTimeout(function () { s.remove(); }, 450); } }
+    function start(url) {
+      var f = document.createElement('iframe');
+      f.src = url; f.title = 'پژوهش یار';
+      f.allow = 'camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation';
+      f.onload = function () { setTimeout(hideSplash, 300); };
+      document.body.appendChild(f);
+      setTimeout(hideSplash, 15000);
+    }
+    // اپ داخلی (Apps Script) با پیام pz-version خبر می‌دهد؛ پاسخ می‌دهیم که در نسخه نصبی است
+    window.addEventListener('message', function (e) { if (e.data && e.data.type === 'pz-version' && e.source) { try { e.source.postMessage({ type: 'pz-shell' }, '*'); } catch (x) { } } });
+    // آدرس اپ از config.json خوانده می‌شود تا پس از انتقال حساب فقط همین فایل عوض شود
+    fetch('./config.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (c) { start(c.appUrl || DEFAULT_APP); })
+      .catch(function () { if (navigator.onLine === false) location.href = './offline.html'; else start(DEFAULT_APP); });
+    // دکمه نصب (کروم و اج) وقتی هنوز نصب نشده
+    var deferred = null, btn = document.getElementById('inst');
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault(); deferred = e;
+      if (!sessionStorage.getItem('pz_inst_x')) btn.style.display = 'block';
+    });
+    btn.addEventListener('click', function (e) {
+      if (e.target.id === 'instx') { sessionStorage.setItem('pz_inst_x', '1'); btn.style.display = 'none'; return; }
+      if (!deferred) return; deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; btn.style.display = 'none'; });
+    });
+    window.addEventListener('appinstalled', function () { btn.style.display = 'none'; });
+  </script>
+</body>
+</html>
